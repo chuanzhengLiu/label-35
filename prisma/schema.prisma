@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// 用户表
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique @db.VarChar(50)
+  email     String   @unique @db.VarChar(100)
+  password  String   @db.VarChar(255)
+  name      String   @db.VarChar(50)
+  avatar    String?  @db.VarChar(255)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关联
+  items    Item[]
+  orders   Order[] @relation(name: "OrderBuyer")
+  soldOrders Order[] @relation(name: "OrderSeller")
+  resources Resource[]
+}
+
+// 分类表
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(50)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // 关联
+  items Item[]
+}
+
+// 物品表
+model Item {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(100)
+  description String    @db.Text
+  price       Decimal   @db.Decimal(10, 2)
+  condition   String    @db.VarChar(20)
+  status      String    @db.VarChar(20) // available, sold, removed
+  userId      Int
+  categoryId  Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // 关联
+  user      User      @relation(fields: [userId], references: [id])
+  category  Category  @relation(fields: [categoryId], references: [id])
+  orders    Order[]
+}
+
+// 订单表
+model Order {
+  id          Int       @id @default(autoincrement())
+  itemId      Int
+  buyerId     Int
+  sellerId    Int
+  price       Decimal   @db.Decimal(10, 2)
+  status      String    @db.VarChar(20) // pending, paid, completed, cancelled
+  rating      Int?      @default(0)
+  review      String?   @db.Text
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // 关联
+  item     Item  @relation(fields: [itemId], references: [id])
+  buyer    User  @relation(name: "OrderBuyer", fields: [buyerId], references: [id])
+  seller   User  @relation(name: "OrderSeller", fields: [sellerId], references: [id])
+}
+
+// 资源共享表
+model Resource {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(100)
+  description String    @db.Text
+  type        String    @db.VarChar(20) // pdf, note, link
+  url         String    @db.VarChar(255)
+  status      String    @db.VarChar(20) // pending, approved, rejected
+  downloadCount Int      @default(0)
+  userId      Int
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // 关联
+  user User @relation(fields: [userId], references: [id])
+}
