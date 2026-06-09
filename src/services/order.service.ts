@@ -1,7 +1,7 @@
 import { OrderRepository } from '../repositories/order.repository';
 import { ItemRepository } from '../repositories/item.repository';
 import { OrderCreate, OrderPay, OrderReview, OrderResponse, OrderListResponse } from '../interfaces/order';
-import { AppError } from '../middleware/error';
+import { AppError, assertFound, assertOwnership } from '../middleware/error';
 
 export class OrderService {
   private orderRepository: OrderRepository;
@@ -16,9 +16,7 @@ export class OrderService {
   async createOrder(itemId: number, buyerId: number): Promise<OrderResponse> {
     // 检查物品是否存在
     const item = await this.itemRepository.findItemById(itemId);
-    if (!item) {
-      throw new AppError('Item not found', 404);
-    }
+    assertFound(item, 'Item not found');
 
     // 检查物品状态是否可用
     if (item.status !== 'available') {
@@ -47,9 +45,7 @@ export class OrderService {
   // 获取订单详情
   async getOrderById(id: number): Promise<OrderResponse> {
     const order = await this.orderRepository.findOrderById(id);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
+    assertFound(order, 'Order not found');
     return this.mapOrderToResponse(order);
   }
 
@@ -79,14 +75,10 @@ export class OrderService {
   async payOrder(orderId: number, buyerId: number): Promise<OrderResponse> {
     // 检查订单是否存在
     const order = await this.orderRepository.findOrderById(orderId);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
+    assertFound(order, 'Order not found');
 
     // 检查是否是买家
-    if (order.buyerId !== buyerId) {
-      throw new AppError('Permission denied', 403);
-    }
+    assertOwnership(order.buyerId, buyerId);
 
     // 检查订单状态是否为待支付
     if (order.status !== 'pending') {
@@ -102,14 +94,10 @@ export class OrderService {
   async reviewOrder(orderId: number, buyerId: number, rating: number, review: string): Promise<OrderResponse> {
     // 检查订单是否存在
     const order = await this.orderRepository.findOrderById(orderId);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
+    assertFound(order, 'Order not found');
 
     // 检查是否是买家
-    if (order.buyerId !== buyerId) {
-      throw new AppError('Permission denied', 403);
-    }
+    assertOwnership(order.buyerId, buyerId);
 
     // 检查订单状态是否为已支付
     if (order.status !== 'paid') {

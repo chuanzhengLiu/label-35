@@ -1,6 +1,6 @@
 import { ItemRepository } from '../repositories/item.repository';
 import { ItemCreate, ItemUpdate, ItemSearch, ItemResponse, ItemListResponse } from '../interfaces/item';
-import { AppError } from '../middleware/error';
+import { AppError, assertFound, assertOwnership } from '../middleware/error';
 import { prisma } from '../utils/database';
 
 export class ItemService {
@@ -32,9 +32,7 @@ export class ItemService {
   // 获取物品详情
   async getItemById(id: number): Promise<ItemResponse> {
     const item = await this.itemRepository.findItemById(id);
-    if (!item) {
-      throw new AppError('Item not found', 404);
-    }
+    assertFound(item, 'Item not found');
     return this.mapItemToResponse(item);
   }
 
@@ -63,14 +61,8 @@ export class ItemService {
   // 编辑物品
   async updateItem(id: number, itemData: ItemUpdate, userId: number): Promise<ItemResponse> {
     const item = await this.itemRepository.findItemById(id);
-    if (!item) {
-      throw new AppError('Item not found', 404);
-    }
-
-    // 检查是否是物品的所有者
-    if (item.userId !== userId) {
-      throw new AppError('Permission denied', 403);
-    }
+    assertFound(item, 'Item not found');
+    assertOwnership(item.userId, userId);
 
     const updatedItem = await this.itemRepository.updateItem(id, itemData);
     return this.mapItemToResponse(updatedItem);
@@ -79,14 +71,8 @@ export class ItemService {
   // 下架物品
   async removeItem(id: number, userId: number): Promise<void> {
     const item = await this.itemRepository.findItemById(id);
-    if (!item) {
-      throw new AppError('Item not found', 404);
-    }
-
-    // 检查是否是物品的所有者
-    if (item.userId !== userId) {
-      throw new AppError('Permission denied', 403);
-    }
+    assertFound(item, 'Item not found');
+    assertOwnership(item.userId, userId);
 
     await this.itemRepository.removeItem(id);
   }

@@ -10,6 +10,20 @@ export class AppError extends Error {
   }
 }
 
+// 资源存在性校验：若资源为 null/undefined 则抛出 404
+export function assertFound<T>(resource: T | null | undefined, message: string = 'Resource not found'): asserts resource is T {
+  if (!resource) {
+    throw new AppError(message, 404);
+  }
+}
+
+// 所有权校验：若实际所有者与当前用户不一致则抛出 403
+export function assertOwnership(ownerId: number, userId: number, message: string = 'Permission denied'): void {
+  if (ownerId !== userId) {
+    throw new AppError(message, 403);
+  }
+}
+
 export const errorHandler: ErrorRequestHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
   const statusCode = err.statusCode || 500;
   const message = err.message || 'Internal Server Error';
