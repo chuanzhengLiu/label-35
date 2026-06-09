@@ -2,7 +2,7 @@ import { UserRepository } from '../repositories/user.repository';
 import { UserRegister, UserLogin, UserUpdate, UserProfile, AuthResponse } from '../interfaces/user';
 import { hashPassword, verifyPassword } from '../utils/password';
 import { generateToken } from '../utils/jwt';
-import { AppError } from '../middleware/error';
+import { AppError, assertFound } from '../middleware/error';
 
 export class UserService {
   private userRepository: UserRepository;
@@ -34,22 +34,9 @@ export class UserService {
       password: hashedPassword,
     });
 
-    // 生成 JWT 令牌
-    const token = generateToken(user.id);
-
-    // 构建用户资料响应
-    const userProfile: UserProfile = {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      name: user.name,
-      avatar: user.avatar || undefined,
-      createdAt: user.createdAt,
-    };
-
     return {
-      token,
-      user: userProfile,
+      token: generateToken(user.id),
+      user: this.mapUserToProfile(user),
     };
   }
 
@@ -67,49 +54,24 @@ export class UserService {
       throw new AppError('Invalid email or password', 401);
     }
 
-    // 生成 JWT 令牌
-    const token = generateToken(user.id);
-
-    // 构建用户资料响应
-    const userProfile: UserProfile = {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      name: user.name,
-      avatar: user.avatar || undefined,
-      createdAt: user.createdAt,
-    };
-
     return {
-      token,
-      user: userProfile,
+      token: generateToken(user.id),
+      user: this.mapUserToProfile(user),
     };
   }
 
   // 获取用户资料
   async getUserProfile(userId: number): Promise<UserProfile> {
     const user = await this.userRepository.findUserById(userId);
-    if (!user) {
-      throw new AppError('User not found', 404);
-    }
-
-    return {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      name: user.name,
-      avatar: user.avatar || undefined,
-      createdAt: user.createdAt,
-    };
+    assertFound(user, 'User not found');
+    return this.mapUserToProfile(user);
   }
 
   // 更新用户资料
   async updateUserProfile(userId: number, userData: UserUpdate): Promise<UserProfile> {
     // 检查用户是否存在
     const existingUser = await this.userRepository.findUserById(userId);
-    if (!existingUser) {
-      throw new AppError('User not found', 404);
-    }
+    assertFound(existingUser, 'User not found');
 
     // 如果更新密码，需要加密
     if (userData.password) {
@@ -118,14 +80,25 @@ export class UserService {
 
     // 更新用户资料
     const updatedUser = await this.userRepository.updateUser(userId, userData);
+    return this.mapUserToProfile(updatedUser);
+  }
 
+  // 辅助方法：将数据库用户对象映射为对外资料对象
+  private mapUserToProfile(user: {
+    id: number;
+    username: string;
+    email: string;
+    name: string;
+    avatar: string | null;
+    createdAt: Date;
+  }): UserProfile {
     return {
-      id: updatedUser.id,
-      username: updatedUser.username,
-      email: updatedUser.email,
-      name: updatedUser.name,
-      avatar: updatedUser.avatar || undefined,
-      createdAt: updatedUser.createdAt,
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      name: user.name,
+      avatar: user.avatar || undefined,
+      createdAt: user.createdAt,
     };
   }
 }
