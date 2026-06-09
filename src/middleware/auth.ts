@@ -26,6 +26,6 @@ export function authenticateToken(req: Request, res: Response, next: NextFunctio
   }
 
   // 将用户 ID 存储在请求对象中，供后续中间件和路由使用
-  (req as any).userId = decoded.userId;
+  req.userId = decoded.userId;
   next();
 }

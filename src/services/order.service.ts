@@ -46,10 +46,7 @@ export class OrderService {
 
   // 获取订单详情
   async getOrderById(id: number): Promise<OrderResponse> {
-    const order = await this.orderRepository.findOrderById(id);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
+    const order = await this.getOrderOrThrow(id);
     return this.mapOrderToResponse(order);
   }
 
@@ -77,16 +74,7 @@ export class OrderService {
 
   // 支付订单（模拟支付确认）
   async payOrder(orderId: number, buyerId: number): Promise<OrderResponse> {
-    // 检查订单是否存在
-    const order = await this.orderRepository.findOrderById(orderId);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
-
-    // 检查是否是买家
-    if (order.buyerId !== buyerId) {
-      throw new AppError('Permission denied', 403);
-    }
+    const order = await this.getOrderAndValidateBuyer(orderId, buyerId);
 
     // 检查订单状态是否为待支付
     if (order.status !== 'pending') {
@@ -100,16 +88,7 @@ export class OrderService {
 
   // 评价订单
   async reviewOrder(orderId: number, buyerId: number, rating: number, review: string): Promise<OrderResponse> {
-    // 检查订单是否存在
-    const order = await this.orderRepository.findOrderById(orderId);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
-
-    // 检查是否是买家
-    if (order.buyerId !== buyerId) {
-      throw new AppError('Permission denied', 403);
-    }
+    const order = await this.getOrderAndValidateBuyer(orderId, buyerId);
 
     // 检查订单状态是否为已支付
     if (order.status !== 'paid') {
@@ -124,6 +103,24 @@ export class OrderService {
     // 评价订单并更新状态为已完成
     const updatedOrder = await this.orderRepository.reviewOrder(orderId, rating, review);
     return this.mapOrderToResponse({ ...order, ...updatedOrder });
+  }
+
+  // 辅助方法：获取订单，不存在则抛出错误
+  private async getOrderOrThrow(orderId: number) {
+    const order = await this.orderRepository.findOrderById(orderId);
+    if (!order) {
+      throw new AppError('Order not found', 404);
+    }
+    return order;
+  }
+
+  // 辅助方法：获取订单并验证买家身份
+  private async getOrderAndValidateBuyer(orderId: number, buyerId: number) {
+    const order = await this.getOrderOrThrow(orderId);
+    if (order.buyerId !== buyerId) {
+      throw new AppError('Permission denied', 403);
+    }
+    return order;
   }
 
   // 辅助方法：将数据库订单对象映射为响应对象

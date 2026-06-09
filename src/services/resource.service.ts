@@ -17,10 +17,7 @@ export class ResourceService {
 
   // 获取资源详情
   async getResourceById(id: number): Promise<ResourceResponse> {
-    const resource = await this.resourceRepository.findResourceById(id);
-    if (!resource) {
-      throw new AppError('Resource not found', 404);
-    }
+    const resource = await this.getResourceOrThrow(id);
     return this.mapResourceToResponse(resource);
   }
 
@@ -59,10 +56,7 @@ export class ResourceService {
 
   // 审核资源
   async reviewResource(id: number, status: 'approved' | 'rejected'): Promise<ResourceResponse> {
-    const resource = await this.resourceRepository.findResourceById(id);
-    if (!resource) {
-      throw new AppError('Resource not found', 404);
-    }
+    const resource = await this.getResourceOrThrow(id);
 
     if (resource.status !== 'pending') {
       throw new AppError('Resource already reviewed', 400);
@@ -74,10 +68,7 @@ export class ResourceService {
 
   // 下载资源（增加下载次数）
   async downloadResource(id: number): Promise<ResourceResponse> {
-    const resource = await this.resourceRepository.findResourceById(id);
-    if (!resource) {
-      throw new AppError('Resource not found', 404);
-    }
+    const resource = await this.getResourceOrThrow(id);
 
     if (resource.status !== 'approved') {
       throw new AppError('Resource not approved', 400);
@@ -85,6 +76,15 @@ export class ResourceService {
 
     const updatedResource = await this.resourceRepository.incrementDownloadCount(id);
     return this.mapResourceToResponse({ ...resource, ...updatedResource });
+  }
+
+  // 辅助方法：获取资源，不存在则抛出错误
+  private async getResourceOrThrow(id: number) {
+    const resource = await this.resourceRepository.findResourceById(id);
+    if (!resource) {
+      throw new AppError('Resource not found', 404);
+    }
+    return resource;
   }
 
   // 辅助方法：将数据库资源对象映射为响应对象
