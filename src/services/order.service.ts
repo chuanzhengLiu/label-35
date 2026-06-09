@@ -1,7 +1,8 @@
 import { OrderRepository } from '../repositories/order.repository';
 import { ItemRepository } from '../repositories/item.repository';
-import { OrderCreate, OrderPay, OrderReview, OrderResponse, OrderListResponse } from '../interfaces/order';
+import { OrderResponse, OrderListResponse } from '../interfaces/order';
 import { AppError } from '../middleware/error';
+import { assertFound } from '../utils/service';
 
 export class OrderService {
   private orderRepository: OrderRepository;
@@ -12,25 +13,17 @@ export class OrderService {
     this.itemRepository = new ItemRepository();
   }
 
-  // 创建订单
   async createOrder(itemId: number, buyerId: number): Promise<OrderResponse> {
-    // 检查物品是否存在
-    const item = await this.itemRepository.findItemById(itemId);
-    if (!item) {
-      throw new AppError('Item not found', 404);
-    }
+    const item = assertFound(await this.itemRepository.findItemById(itemId), 'Item not found');
 
-    // 检查物品状态是否可用
     if (item.status !== 'available') {
       throw new AppError('Item is not available', 400);
     }
 
-    // 检查是否是自己的物品
     if (item.userId === buyerId) {
       throw new AppError('Cannot buy your own item', 400);
     }
 
-    // 创建订单
     const order = await this.orderRepository.createOrder(
       itemId,
       buyerId,
@@ -38,22 +31,16 @@ export class OrderService {
       Number(item.price)
     );
 
-    // 更新物品状态为已售出
     await this.orderRepository.updateItemStatus(itemId, 'sold');
 
     return this.mapOrderToResponse(order);
   }
 
-  // 获取订单详情
   async getOrderById(id: number): Promise<OrderResponse> {
-    const order = await this.orderRepository.findOrderById(id);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
+    const order = assertFound(await this.orderRepository.findOrderById(id), 'Order not found');
     return this.mapOrderToResponse(order);
   }
 
-  // 获取买家订单列表
   async getBuyerOrders(buyerId: number, page: number = 1, pageSize: number = 10): Promise<OrderListResponse> {
     const { orders, total } = await this.orderRepository.findOrdersByBuyerId(buyerId, page, pageSize);
     return {
@@ -64,7 +51,6 @@ export class OrderService {
     };
   }
 
-  // 获取卖家订单列表
   async getSellerOrders(sellerId: number, page: number = 1, pageSize: number = 10): Promise<OrderListResponse> {
     const { orders, total } = await this.orderRepository.findOrdersBySellerId(sellerId, page, pageSize);
     return {
@@ -75,58 +61,40 @@ export class OrderService {
     };
   }
 
-  // 支付订单（模拟支付确认）
   async payOrder(orderId: number, buyerId: number): Promise<OrderResponse> {
-    // 检查订单是否存在
-    const order = await this.orderRepository.findOrderById(orderId);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
+    const order = assertFound(await this.orderRepository.findOrderById(orderId), 'Order not found');
 
-    // 检查是否是买家
     if (order.buyerId !== buyerId) {
       throw new AppError('Permission denied', 403);
     }
 
-    // 检查订单状态是否为待支付
     if (order.status !== 'pending') {
       throw new AppError('Order status is not pending', 400);
     }
 
-    // 更新订单状态为已支付
     const updatedOrder = await this.orderRepository.updateOrderStatus(orderId, 'paid');
     return this.mapOrderToResponse({ ...order, ...updatedOrder });
   }
 
-  // 评价订单
   async reviewOrder(orderId: number, buyerId: number, rating: number, review: string): Promise<OrderResponse> {
-    // 检查订单是否存在
-    const order = await this.orderRepository.findOrderById(orderId);
-    if (!order) {
-      throw new AppError('Order not found', 404);
-    }
+    const order = assertFound(await this.orderRepository.findOrderById(orderId), 'Order not found');
 
-    // 检查是否是买家
     if (order.buyerId !== buyerId) {
       throw new AppError('Permission denied', 403);
     }
 
-    // 检查订单状态是否为已支付
     if (order.status !== 'paid') {
       throw new AppError('Order status is not paid', 400);
     }
 
-    // 检查是否已经评价过
     if (order.rating) {
       throw new AppError('Order already reviewed', 400);
     }
 
-    // 评价订单并更新状态为已完成
     const updatedOrder = await this.orderRepository.reviewOrder(orderId, rating, review);
     return this.mapOrderToResponse({ ...order, ...updatedOrder });
   }
 
-  // 辅助方法：将数据库订单对象映射为响应对象
   private mapOrderToResponse(order: any): OrderResponse {
     return {
       id: order.id,
