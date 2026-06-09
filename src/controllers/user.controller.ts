@@ -1,8 +1,8 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { UserService } from '../services/user.service';
 import { UserRegister, UserLogin, UserUpdate } from '../interfaces/user';
-import { StandardResponse } from '../interfaces/response';
 import { authenticateToken } from '../middleware/auth';
+import { asyncHandler, successResponse } from '../utils/controller';
 
 export class UserController {
   private userService: UserService;
@@ -12,101 +12,33 @@ export class UserController {
   }
 
   // 注册接口
-  async register(req: Request, res: Response) {
-    try {
-      const userData: UserRegister = req.body;
-      const result = await this.userService.register(userData);
-
-      const response: StandardResponse<typeof result> = {
-        code: 201,
-        message: 'User registered successfully',
-        data: result,
-      };
-
-      res.status(201).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  register = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userData: UserRegister = req.body;
+    const result = await this.userService.register(userData);
+    successResponse(res, result, 'User registered successfully', 201);
+  });
 
   // 登录接口
-  async login(req: Request, res: Response) {
-    try {
-      const loginData: UserLogin = req.body;
-      const result = await this.userService.login(loginData);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Login successful',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  login = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const loginData: UserLogin = req.body;
+    const result = await this.userService.login(loginData);
+    successResponse(res, result, 'Login successful');
+  });
 
   // 获取个人资料接口
-  async getProfile(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const result = await this.userService.getUserProfile(userId);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Profile retrieved successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  getProfile = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const result = await this.userService.getUserProfile(userId);
+    successResponse(res, result, 'Profile retrieved successfully');
+  });
 
   // 更新个人资料接口
-  async updateProfile(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const userData: UserUpdate = req.body;
-      const result = await this.userService.updateUserProfile(userId, userData);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Profile updated successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  updateProfile = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const userData: UserUpdate = req.body;
+    const result = await this.userService.updateUserProfile(userId, userData);
+    successResponse(res, result, 'Profile updated successfully');
+  });
 
   // 注册路由
   registerRoutes(router: any) {

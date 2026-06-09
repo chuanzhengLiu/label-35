@@ -1,8 +1,7 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { OrderService } from '../services/order.service';
-import { OrderCreate, OrderPay, OrderReview } from '../interfaces/order';
-import { StandardResponse } from '../interfaces/response';
 import { authenticateToken } from '../middleware/auth';
+import { asyncHandler, successResponse } from '../utils/controller';
 
 export class OrderController {
   private orderService: OrderService;
@@ -12,157 +11,53 @@ export class OrderController {
   }
 
   // 创建订单接口
-  async createOrder(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const { itemId } = req.body;
-      const result = await this.orderService.createOrder(itemId, userId);
-
-      const response: StandardResponse<typeof result> = {
-        code: 201,
-        message: 'Order created successfully',
-        data: result,
-      };
-
-      res.status(201).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  createOrder = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const { itemId } = req.body;
+    const result = await this.orderService.createOrder(itemId, userId);
+    successResponse(res, result, 'Order created successfully', 201);
+  });
 
   // 获取订单详情接口
-  async getOrderById(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-      const result = await this.orderService.getOrderById(Number(id));
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Order retrieved successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  getOrderById = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const { id } = req.params;
+    const result = await this.orderService.getOrderById(Number(id));
+    successResponse(res, result, 'Order retrieved successfully');
+  });
 
   // 获取买家订单列表接口
-  async getBuyerOrders(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const page = Number(req.query.page) || 1;
-      const pageSize = Number(req.query.pageSize) || 10;
-
-      const result = await this.orderService.getBuyerOrders(userId, page, pageSize);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Buyer orders retrieved successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  getBuyerOrders = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const page = Number(req.query.page) || 1;
+    const pageSize = Number(req.query.pageSize) || 10;
+    const result = await this.orderService.getBuyerOrders(userId, page, pageSize);
+    successResponse(res, result, 'Buyer orders retrieved successfully');
+  });
 
   // 获取卖家订单列表接口
-  async getSellerOrders(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const page = Number(req.query.page) || 1;
-      const pageSize = Number(req.query.pageSize) || 10;
-
-      const result = await this.orderService.getSellerOrders(userId, page, pageSize);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Seller orders retrieved successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  getSellerOrders = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const page = Number(req.query.page) || 1;
+    const pageSize = Number(req.query.pageSize) || 10;
+    const result = await this.orderService.getSellerOrders(userId, page, pageSize);
+    successResponse(res, result, 'Seller orders retrieved successfully');
+  });
 
   // 支付订单接口（模拟支付确认）
-  async payOrder(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const { orderId } = req.body;
-      const result = await this.orderService.payOrder(orderId, userId);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Order paid successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  payOrder = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const { orderId } = req.body;
+    const result = await this.orderService.payOrder(orderId, userId);
+    successResponse(res, result, 'Order paid successfully');
+  });
 
   // 评价订单接口
-  async reviewOrder(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const { orderId, rating, review } = req.body;
-      const result = await this.orderService.reviewOrder(orderId, userId, rating, review);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Order reviewed successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  reviewOrder = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const { orderId, rating, review } = req.body;
+    const result = await this.orderService.reviewOrder(orderId, userId, rating, review);
+    successResponse(res, result, 'Order reviewed successfully');
+  });
 
   // 注册路由
   registerRoutes(router: any) {

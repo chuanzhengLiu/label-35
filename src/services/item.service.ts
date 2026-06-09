@@ -62,33 +62,27 @@ export class ItemService {
 
   // 编辑物品
   async updateItem(id: number, itemData: ItemUpdate, userId: number): Promise<ItemResponse> {
-    const item = await this.itemRepository.findItemById(id);
-    if (!item) {
-      throw new AppError('Item not found', 404);
-    }
-
-    // 检查是否是物品的所有者
-    if (item.userId !== userId) {
-      throw new AppError('Permission denied', 403);
-    }
-
+    const item = await this.getItemAndValidateOwnership(id, userId);
     const updatedItem = await this.itemRepository.updateItem(id, itemData);
     return this.mapItemToResponse(updatedItem);
   }
 
   // 下架物品
   async removeItem(id: number, userId: number): Promise<void> {
-    const item = await this.itemRepository.findItemById(id);
+    await this.getItemAndValidateOwnership(id, userId);
+    await this.itemRepository.removeItem(id);
+  }
+
+  // 辅助方法：获取物品并验证所有权
+  private async getItemAndValidateOwnership(itemId: number, userId: number) {
+    const item = await this.itemRepository.findItemById(itemId);
     if (!item) {
       throw new AppError('Item not found', 404);
     }
-
-    // 检查是否是物品的所有者
     if (item.userId !== userId) {
       throw new AppError('Permission denied', 403);
     }
-
-    await this.itemRepository.removeItem(id);
+    return item;
   }
 
   // 获取所有分类

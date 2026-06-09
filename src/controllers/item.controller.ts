@@ -1,8 +1,9 @@
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { ItemService } from '../services/item.service';
 import { ItemCreate, ItemUpdate, ItemSearch } from '../interfaces/item';
-import { StandardResponse } from '../interfaces/response';
 import { authenticateToken } from '../middleware/auth';
+import { asyncHandler, successResponse } from '../utils/controller';
+import { AppError } from '../middleware/error';
 
 export class ItemController {
   private itemService: ItemService;
@@ -12,223 +13,77 @@ export class ItemController {
   }
 
   // 发布物品接口
-  async createItem(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const itemData: ItemCreate = req.body;
-      const result = await this.itemService.createItem(itemData, userId);
-
-      const response: StandardResponse<typeof result> = {
-        code: 201,
-        message: 'Item created successfully',
-        data: result,
-      };
-
-      res.status(201).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  createItem = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const itemData: ItemCreate = req.body;
+    const result = await this.itemService.createItem(itemData, userId);
+    successResponse(res, result, 'Item created successfully', 201);
+  });
 
   // 获取物品详情接口
-  async getItemById(req: Request, res: Response) {
-    try {
-      const { id } = req.params;
-      const result = await this.itemService.getItemById(Number(id));
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Item retrieved successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  getItemById = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const { id } = req.params;
+    const result = await this.itemService.getItemById(Number(id));
+    successResponse(res, result, 'Item retrieved successfully');
+  });
 
   // 获取用户发布的物品列表接口
-  async getUserItems(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const page = Number(req.query.page) || 1;
-      const pageSize = Number(req.query.pageSize) || 10;
-
-      const result = await this.itemService.getUserItems(userId, page, pageSize);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'User items retrieved successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  getUserItems = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const page = Number(req.query.page) || 1;
+    const pageSize = Number(req.query.pageSize) || 10;
+    const result = await this.itemService.getUserItems(userId, page, pageSize);
+    successResponse(res, result, 'User items retrieved successfully');
+  });
 
   // 搜索物品接口
-  async searchItems(req: Request, res: Response) {
-    try {
-      const searchParams: ItemSearch = {
-        keyword: req.query.keyword as string,
-        minPrice: req.query.minPrice ? Number(req.query.minPrice) : undefined,
-        maxPrice: req.query.maxPrice ? Number(req.query.maxPrice) : undefined,
-        categoryId: req.query.categoryId ? Number(req.query.categoryId) : undefined,
-        condition: req.query.condition as string,
-        status: req.query.status as string,
-        page: req.query.page ? Number(req.query.page) : undefined,
-        pageSize: req.query.pageSize ? Number(req.query.pageSize) : undefined,
-      };
-
-      const result = await this.itemService.searchItems(searchParams);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Items searched successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  searchItems = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const searchParams: ItemSearch = {
+      keyword: req.query.keyword as string,
+      minPrice: req.query.minPrice ? Number(req.query.minPrice) : undefined,
+      maxPrice: req.query.maxPrice ? Number(req.query.maxPrice) : undefined,
+      categoryId: req.query.categoryId ? Number(req.query.categoryId) : undefined,
+      condition: req.query.condition as string,
+      status: req.query.status as string,
+      page: req.query.page ? Number(req.query.page) : undefined,
+      pageSize: req.query.pageSize ? Number(req.query.pageSize) : undefined,
+    };
+    const result = await this.itemService.searchItems(searchParams);
+    successResponse(res, result, 'Items searched successfully');
+  });
 
   // 编辑物品接口
-  async updateItem(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const { id } = req.params;
-      const itemData: ItemUpdate = req.body;
-
-      const result = await this.itemService.updateItem(Number(id), itemData, userId);
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Item updated successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  updateItem = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const { id } = req.params;
+    const itemData: ItemUpdate = req.body;
+    const result = await this.itemService.updateItem(Number(id), itemData, userId);
+    successResponse(res, result, 'Item updated successfully');
+  });
 
   // 下架物品接口
-  async removeItem(req: Request, res: Response) {
-    try {
-      const userId = (req as any).userId;
-      const { id } = req.params;
-
-      await this.itemService.removeItem(Number(id), userId);
-
-      const response: StandardResponse<null> = {
-        code: 200,
-        message: 'Item removed successfully',
-        data: null,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  removeItem = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const userId = req.userId!;
+    const { id } = req.params;
+    await this.itemService.removeItem(Number(id), userId);
+    successResponse(res, null, 'Item removed successfully');
+  });
 
   // 获取所有分类接口
-  async getAllCategories(req: Request, res: Response) {
-    try {
-      const result = await this.itemService.getAllCategories();
-
-      const response: StandardResponse<typeof result> = {
-        code: 200,
-        message: 'Categories retrieved successfully',
-        data: result,
-      };
-
-      res.status(200).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
-    }
-  }
+  getAllCategories = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const result = await this.itemService.getAllCategories();
+    successResponse(res, result, 'Categories retrieved successfully');
+  });
 
   // 创建分类接口
-  async createCategory(req: Request, res: Response) {
-    try {
-      const { name } = req.body;
-      if (!name) {
-        const response: StandardResponse<null> = {
-          code: 400,
-          message: 'Category name is required',
-          data: null,
-        };
-        return res.status(400).json(response);
-      }
-
-      const result = await this.itemService.createCategory(name);
-
-      const response: StandardResponse<typeof result> = {
-        code: 201,
-        message: 'Category created successfully',
-        data: result,
-      };
-
-      res.status(201).json(response);
-    } catch (error: any) {
-      const response: StandardResponse<null> = {
-        code: error.statusCode || 500,
-        message: error.message || 'Internal Server Error',
-        data: null,
-      };
-
-      res.status(error.statusCode || 500).json(response);
+  createCategory = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    const { name } = req.body;
+    if (!name) {
+      throw new AppError('Category name is required', 400);
     }
-  }
+    const result = await this.itemService.createCategory(name);
+    successResponse(res, result, 'Category created successfully', 201);
+  });
 
   // 注册路由
   registerRoutes(router: any) {
